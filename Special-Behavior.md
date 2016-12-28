@@ -10,11 +10,22 @@ The semantic action engine, on the other hand, supports implicit and explicit tr
 
 As shown in the calculator sample, there are situations where you have some insignificant tokens which are needed to define the syntax for the grammar, but which are of no importance in the application later on. In such situations you can specify an explicit trim, which makes the trimmed rule return the same type as the rule handle passed in.
 
-The definition is an assembly-level attribute, which can be scoped to a specific token base class in order to enable multiple grammars in one assembly. The syntax is as follows: `[assembly: RuleTrim("<Value> ::= '(' <Expression> ')'", "<Expression>", SemanticTokenType = typeof(CalculatorToken))]` The second parameter can be either the (distinct) name of a token handle, or an integer which defines the handle index (0 based); in this case this would be index 1.
+The definition is an assembly-level attribute, which can be scoped to a specific token base class in order to enable multiple grammars in one assembly. The syntax is as follows:
+```C#
+[assembly: RuleTrim("<Value> ::= '(' <Expression> ')'", "<Expression>", SemanticTokenType = typeof(CalculatorToken))]
+```
+The second parameter can be either the (distinct) name of a token handle, or an integer which defines the handle index (0 based); in this case this would be index 1.
 
 ## Implicit trims
 
-Each rule which accepts exactly one token (terminal or nonterminal is indifferent) is implicitly trimmed by the semantic engine. In the calculator sample those are: `<Expression> ::= <Mult Exp> <Mult Exp> ::= <Negate Exp> <Negate Exp> ::= <Value> <Value> ::= Integer <Value> ::= Float`
+Each rule which accepts exactly one token (terminal or nonterminal is indifferent) is implicitly trimmed by the semantic engine. In the calculator sample those are:
+```
+<Expression> ::= <Mult Exp> 
+<Mult Exp> ::= <Negate Exp> 
+<Negate Exp> ::= <Value> 
+<Value> ::= Integer
+<Value> ::= Float
+```
 
 This behavior feels intuitively right, since these rules are often just the "if not this rule, try the next" kind of rules.
 
@@ -22,24 +33,34 @@ This behavior feels intuitively right, since these rules are often just the "if 
 
 However, in some cases you don't want the engine to trim a rule because you need to map it to a different type. One good example is the sequence pattern, where you need to add a constructor overriding the implicit trim in order to create the sequence end node.
 
-For instance, the following sample will not work as expected, and the semantic action engine does not even complain about a missing rule mapping due to the implicit trim: ``` Grammar: ::= A | A
-
-Code: [Terminal("A")] public class A: TokenBase { }
-
-public class SequenceA: Tokenbase, IEnumerable { private readonly A item; private readonly SequenceA next;
+For instance, the following sample will not work as expected, and the semantic action engine does not even complain about a missing rule mapping due to the implicit trim:
 
 ```
-[Rule("<ListA> ::= A <ListA>")]
-public SequenceA(A item, SequenceA next) {
-    this.item = item;
-    this.next = next;
+<ListA> ::= A <ListA>
+          | A
+```
+```C#
+[Terminal("A")]
+public class A: TokenBase {}
+
+public class SequenceA: Tokenbase, IEnumerable<A> {
+        private readonly A item;
+        private readonly SequenceA next;
+
+        [Rule("<ListA> ::= A <ListA>")]
+        public SequenceA(A item, SequenceA next) {
+                this.item = item;
+                this.next = next;
+        }
+/// IEnumerable implementation here
 }
-
 ```
 
-/// IEnumerable implementation here } ```
-
-Since the `<ListA>` contains an implicit trim here, the semantic engine knows that `<ListA>` may return not only a `SequenceA`, but an `A` instance as well, so that it looks for the common base type which is `TokenBase` for the `<ListA>` token. By adding the following constructor in `SequenceA` you will get the expected `SequenceA` class for any `<ListA>` rule: `[Rule("<ListA> ::= A")] public SequenceA(A item): this(item, null) {}`
+Since the `<ListA>` contains an implicit trim here, the semantic engine knows that `<ListA>` may return not only a `SequenceA`, but an `A` instance as well, so that it looks for the common base type which is `TokenBase` for the `<ListA>` token. By adding the following constructor in `SequenceA` you will get the expected `SequenceA` class for any `<ListA>` rule:
+```C#
+[Rule("<ListA> ::= A")]
+public SequenceA(A item): this(item, null) {}
+```
 
 # Block comment handling
 
