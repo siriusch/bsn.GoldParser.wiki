@@ -246,7 +246,7 @@ Semantic token is missing for rule <Value> ::= '(' <Expression> ')'
 
 Since it is clear that we actually do not want to perform any computation here, but rather just pass through the `<Expression>`, we have a situation where we need a trim operation. The trim is nothing but a pass-through for exactly one handle token in the rule. Those can be defined as assembly attributes, like so (make sure to put it outside of a namespace declaration):
 ```C#
-[assembly: RuleTrim("<Value> ::= '(' <Expression> ')'", "", SemanticTokenType = typeof(CalculatorToken))]
+[assembly: RuleTrim("<Value> ::= '(' <Expression> ')'", "<Expression>", SemanticTokenType = typeof(CalculatorToken))]
 ```
 
 Okay, that's it. You've got yourself a simple formula evaluator - including parens and operator precedence support! Every bit of code required is on this page - the declarative binding makes the code very clean and clutter-free.
